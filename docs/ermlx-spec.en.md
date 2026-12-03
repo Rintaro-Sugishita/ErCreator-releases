@@ -92,6 +92,8 @@ Design:               # appearance: display mode, page size, position and color 
 | `IsCreateDomain` | bool | false | Whether DDL outputs domains (CREATE DOMAIN etc.) |
 | `DefaultTextboxBackColor` | color | none | Background color of new text boxes |
 | `DefaultTextboxBorderColor` | color | none | Border color of new text boxes |
+| `IsExportAiSplitOnSave` | bool | false | Whether saving also writes the AI split files (`model.ai/`) (desktop) |
+| `IgnoredIssues` | array | none | Validation rules ignored in the whole file ([2.11](#211-ignoredissues)) |
 
 ### 2.2 Domains
 
@@ -105,6 +107,7 @@ User-defined types that columns can use. A column refers to a domain by writing 
 | `Suffix2` | integer | none | Scale (the 2 in `numeric(10,2)`) |
 | `DefaultValue` | string | empty | Default value as an SQL expression (e.g. `0`, `'none'`, `now()`) |
 | `DefaultName` | string | empty | Default physical name for columns using this domain (optional) |
+| `IgnoredIssues` | array | none | Validation rules ignored for this domain ([2.11](#211-ignoredissues)) |
 | `Remarks` | string | empty | Remarks |
 
 ```yaml
@@ -160,6 +163,8 @@ Registers type names that the `DbType` does not provide (extension types etc.). 
 | `CheckList` | string array | none | CHECK constraints (SQL expressions, e.g. `price >= 0`). DDL emits them as named constraints `{table}_{expression hash}_check` |
 | `Log` | object | none | Log table setting ([2.6.3](#263-log)) |
 | `CommonTemplateId` | GUID | none | `Id` of the common column template the table uses ([2.10](#210-commoncolumntemplates)). At most one per table |
+| `IgnoredIssues` | array | none | Validation rules ignored for this table (and its columns and indexes) ([2.11](#211-ignoredissues)) |
+| `IsDisabled` | bool | false | Disabled (draft): left out of validation, DDL and the code generators ([2.12](#212-isdisabled-draft)) |
 
 #### 2.6.1 Columns
 
@@ -180,6 +185,7 @@ Registers type names that the `DbType` does not provide (extension types etc.). 
 | `LogColumnName` | string | none | Physical name on the log side (defaults to `ColumnName`) |
 | `LogComment` | string | none | Logical name on the log side (defaults to `Comment`) |
 | `CommonColumnId` | GUID | none | For a column materialized from a common column template, the template column's `Id` ([2.10](#210-commoncolumntemplates)) |
+| `IgnoredIssues` | array | none | Validation rules ignored for this column ([2.11](#211-ignoredissues)) |
 
 > For types with a length (`varchar(50)` etc.), define a domain with the length and refer to it.
 
@@ -191,6 +197,7 @@ Registers type names that the `DbType` does not provide (extension types etc.). 
 | `ColumnNames` | string array | — | Physical names of the indexed columns, in order |
 | `IsUnique` | bool | false | UNIQUE index |
 | `WhereSql` | string | empty | Partial index condition (e.g. `deleted_at IS NULL`) |
+| `IgnoredIssues` | array | none | Validation rules ignored for this index ([2.11](#211-ignoredissues)) |
 
 #### 2.6.3 Log
 
@@ -250,6 +257,8 @@ The log table is not stored in the file; it is built every time DDL, diffs or co
 | `NeedForeignKey` | bool | false | Whether DDL outputs a FOREIGN KEY constraint |
 | `IsParentChildrenRelation` | bool | false | Identifying relationship (A5:SQL Mk-2 "Dependence"), mainly for A5 conversion |
 | `IsInheritRelationship` | bool | false | Inheritance (not a foreign key) |
+| `IgnoredIssues` | array | none | Validation rules ignored for this relationship ([2.11](#211-ignoredissues)) |
+| `IsDisabled` | bool | false | Disabled (draft): left out of validation, DDL and the code generators ([2.12](#212-isdisabled-draft)) |
 
 Cardinality: `None` / `Zero` / `One` / `More` / `ZeroOrOne` / `ZeroOrMore` / `OneOrMore`
 
@@ -416,6 +425,55 @@ CommonColumnTemplates:
         ColumnNames: [created_by]
         ParentEntityName: users
         ParentColumnNames: [id]
+```
+
+### 2.11 IgnoredIssues
+
+Settings that ignore validation issues (the GUI validation list and `ercreator validate`). They can be written for
+the whole file (`FilePolicies`) and on tables, columns, indexes, relationships and domains. Errors can be ignored too.
+
+| Key | Type | Default | Description |
+|---|---|---|---|
+| `Code` | string | — | **Validation code name** (e.g. `ColumnNameReserved`, `EntityNoPk`, `NotNullNoDefault`); the same as `code` in `ercreator validate --format json` |
+| `Reason` | string | none | Why it is ignored (optional) |
+
+- An ignore on an object applies only to that object's issues. An ignore on a table also applies to the same code reported for its columns and indexes
+- An ignore in `FilePolicies` applies to every issue with that code in the file
+- Ignoring changes no output such as DDL. Ignored issues are left out of the counts and of the `validate` exit code (`--include-ignored` includes them)
+
+```yaml
+FilePolicies:
+  IgnoredIssues:
+    - Code: NotNullNoDefault
+      Reason: defaults are set by the application
+Pages:
+  - PageName: Main
+    Entities:
+      - EntityName: orders
+        Id: 5d2a9e41-2c7b-4f0e-8a3d-6b4c1e9f2a77
+        Columns:
+          - ColumnName: order
+            TypeName: integer
+            IgnoredIssues:
+              - Code: ColumnNameReserved
+```
+
+### 2.12 IsDisabled (draft)
+
+A setting for a table or relationship that is not decided yet, so it can sit in the file without breaking the model.
+It can be written on entities and relationships.
+
+- Validation reports none of the object's other issues. Instead it reports exactly one **information-level issue
+  (`ObjectDisabled`)** saying the object is disabled (a draft)
+- DDL, diff and the code generators leave it out. No foreign key to a disabled table is emitted, so a relationship
+  touching a disabled table is left out with it (a key cannot reference a table that is never created)
+- The canvas draws it faded and dashed. A shortcut follows the state of the table it stands for
+
+```yaml
+Entities:
+  - EntityName: wip_invoice
+    Id: 7f1c4b90-55a2-4e63-9d18-0c2e8a7b3d44
+    IsDisabled: true
 ```
 
 ---

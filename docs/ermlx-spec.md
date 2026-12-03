@@ -92,6 +92,8 @@ Design:               # 見た目: 表示モード・ページサイズ・各図
 | `IsCreateDomain` | bool | false | DDL でドメイン（CREATE DOMAIN 等）を出力するか |
 | `DefaultTextboxBackColor` | 色 | なし | 新規テキストボックスの背景色 |
 | `DefaultTextboxBorderColor` | 色 | なし | 新規テキストボックスの枠色 |
+| `IsExportAiSplitOnSave` | bool | false | 保存時に AI 用の分割ファイル（`model.ai/`）も出力するか（desktop） |
+| `IgnoredIssues` | 配列 | なし | ファイル全体で無視する検証ルール（[2.11](#211-ignoredissues)） |
 
 ### 2.2 Domains
 
@@ -105,6 +107,7 @@ Design:               # 見た目: 表示モード・ページサイズ・各図
 | `Suffix2` | 整数 | なし | 小数部桁数（`numeric(10,2)` の 2） |
 | `DefaultValue` | 文字列 | 空 | 既定値（SQL 式のまま。例: `0`, `'none'`, `now()`） |
 | `DefaultName` | 文字列 | 空 | このドメインを使う列の既定物理名（任意） |
+| `IgnoredIssues` | 配列 | なし | このドメインで無視する検証ルール（[2.11](#211-ignoredissues)） |
 | `Remarks` | 文字列 | 空 | 備考 |
 
 ```yaml
@@ -160,6 +163,8 @@ Domains:
 | `CheckList` | 文字列配列 | なし | CHECK 制約（SQL 式。例: `price >= 0`）。DDL では `{テーブル名}_{式のハッシュ}_check` という名前付き制約になります |
 | `Log` | オブジェクト | なし | ログテーブル設定（[2.6.3](#263-log)） |
 | `CommonTemplateId` | GUID | なし | 使う共通列テンプレートの `Id`（[2.10](#210-commoncolumntemplates)）。1テーブルに1つまで |
+| `IgnoredIssues` | 配列 | なし | このテーブル（とその列・インデックス）で無視する検証ルール（[2.11](#211-ignoredissues)） |
+| `IsDisabled` | bool | false | 無効（ドラフト）状態。検証・DDL・ジェネレータの対象外（[2.12](#212-isdisabled無効--ドラフト)） |
 
 #### 2.6.1 Columns
 
@@ -180,6 +185,7 @@ Domains:
 | `LogColumnName` | 文字列 | なし | ログテーブル側の物理名（省略時は `ColumnName`） |
 | `LogComment` | 文字列 | なし | ログテーブル側の論理名（省略時は `Comment`） |
 | `CommonColumnId` | GUID | なし | 共通列テンプレートから実体化した列なら、テンプレート列の `Id`（[2.10](#210-commoncolumntemplates)） |
+| `IgnoredIssues` | 配列 | なし | このカラムで無視する検証ルール（[2.11](#211-ignoredissues)） |
 
 > 桁数付きの型（`varchar(50)` など）は、桁数を持つドメインを定義してそれを参照します。
 
@@ -191,6 +197,7 @@ Domains:
 | `ColumnNames` | 文字列配列 | — | 対象カラムの物理名（順番どおり） |
 | `IsUnique` | bool | false | UNIQUE か |
 | `WhereSql` | 文字列 | 空 | 部分インデックスの条件（例: `deleted_at IS NULL`） |
+| `IgnoredIssues` | 配列 | なし | このインデックスで無視する検証ルール（[2.11](#211-ignoredissues)） |
 
 #### 2.6.3 Log
 
@@ -250,6 +257,8 @@ Domains:
 | `NeedForeignKey` | bool | false | DDL で FOREIGN KEY 制約を出力するか |
 | `IsParentChildrenRelation` | bool | false | 依存リレーション（A5:SQL Mk-2 の Dependence）か。主に A5 との相互変換用 |
 | `IsInheritRelationship` | bool | false | 継承関係か（FK ではない） |
+| `IgnoredIssues` | 配列 | なし | このリレーションで無視する検証ルール（[2.11](#211-ignoredissues)） |
+| `IsDisabled` | bool | false | 無効（ドラフト）状態。検証・DDL・ジェネレータの対象外（[2.12](#212-isdisabled無効--ドラフト)） |
 
 多重度（`Cardinality`）: `None` / `Zero` / `One` / `More` / `ZeroOrOne` / `ZeroOrMore` / `OneOrMore`
 
@@ -416,6 +425,55 @@ CommonColumnTemplates:
         ColumnNames: [created_by]
         ParentEntityName: users
         ParentColumnNames: [id]
+```
+
+### 2.11 IgnoredIssues
+
+検証（GUI の検証一覧・`ercreator validate`）の指摘を無視する設定です。ファイル全体（`FilePolicies`）と、
+テーブル・カラム・インデックス・リレーション・ドメインの各オブジェクトに書けます。エラーも無視できます。
+
+| キー | 型 | 既定 | 説明 |
+|---|---|---|---|
+| `Code` | 文字列 | — | **検証コード名**（例: `ColumnNameReserved`, `EntityNoPk`, `NotNullNoDefault`）。`ercreator validate --format json` の `code` と同じ |
+| `Reason` | 文字列 | なし | 無視する理由（任意） |
+
+- オブジェクトに書いた無視はその対象の指摘だけに効きます。テーブルに書いた無視は、そのテーブルの列・インデックスの同じコードの指摘にも効きます
+- `FilePolicies` に書いた無視は、ファイル内の同じコードの指摘すべてに効きます
+- 無視しても DDL などの出力は変わりません。無視した指摘は件数と `validate` の終了コードから除かれます（`--include-ignored` で含めます）
+
+```yaml
+FilePolicies:
+  IgnoredIssues:
+    - Code: NotNullNoDefault
+      Reason: 既定値はアプリ側で設定する
+Pages:
+  - PageName: Main
+    Entities:
+      - EntityName: orders
+        Id: 5d2a9e41-2c7b-4f0e-8a3d-6b4c1e9f2a77
+        Columns:
+          - ColumnName: order
+            TypeName: integer
+            IgnoredIssues:
+              - Code: ColumnNameReserved
+```
+
+### 2.12 IsDisabled（無効 / ドラフト）
+
+まだ決まっていないテーブルやリレーションを、モデルを壊さずに置いておくための設定です。
+エンティティとリレーションシップに書けます。
+
+- 検証はこのオブジェクトのほかの指摘を出しません。代わりに「無効（ドラフト）状態です」という
+  **情報レベル（`ObjectDisabled`）の指摘が1件だけ**出ます
+- DDL・差分・ジェネレータの対象外です。無効なテーブルへの外部キーは出力されません
+  （生成されないテーブルを参照できないため、無効なテーブルにつながるリレーションも自動的に対象外になります）
+- キャンバスでは薄く・破線で描かれます。ショートカットは実体のエンティティの状態に従います
+
+```yaml
+Entities:
+  - EntityName: wip_invoice
+    Id: 7f1c4b90-55a2-4e63-9d18-0c2e8a7b3d44
+    IsDisabled: true
 ```
 
 ---
