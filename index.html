@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>ErCreator.Web</title>
+    <base href="/ErCreator-releases/" />
+    <!-- Apply the theme before any stylesheet. Waiting for Blazor to start and call erThemeInit
+         means a dark-themed page flashes white on every load. Saved setting first, OS setting next. -->
+    <script>
+        (function () {
+            var t = window.__erTheme || null;   // desktop: WPF ホストが保存済みテーマを先渡しする
+            if (t !== 'dark' && t !== 'light') { try { t = localStorage.getItem('erTheme'); } catch (e) { } }
+            if (t !== 'dark' && t !== 'light') {
+                try { t = (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light'; }
+                catch (e) { t = 'light'; }
+            }
+            var d = document.documentElement;
+            d.setAttribute('data-theme', t);
+            d.style.background = (t === 'dark') ? '#1c1f24' : '#ffffff';
+            d.style.colorScheme = t;   // match the browser's own UI (scrollbars, form controls)
+        })();
+    </script>
+    <link rel="stylesheet" href="css/bootstrap/bootstrap.min.css" />
+    <link rel="stylesheet" href="css/app.css?v=cdab43cdb800" />
+    <link rel="stylesheet" href="_content/ErCreator.Canvas/css/canvas.css?v=cdab43cdb800" />
+    <style>
+        /* The bare page before Blazor boots (and the loading indicator) follows the theme too. */
+        html[data-theme="dark"], html[data-theme="dark"] body { background: #1c1f24; color: #d7dbe0; }
+        html[data-theme="dark"] .loading-progress-text { color: #d7dbe0; }
+    </style>
+    <link rel="icon" type="image/png" href="favicon.png" />
+    <link href="ErCreator.Web.styles.css?v=cdab43cdb800" rel="stylesheet" />
+</head>
+
+<body>
+    <div id="app">
+        <svg class="loading-progress">
+            <circle r="40%" cx="50%" cy="50%" />
+            <circle r="40%" cx="50%" cy="50%" />
+        </svg>
+        <div class="loading-progress-text"></div>
+    </div>
+
+    <div id="blazor-error-ui">
+        An unhandled error has occurred.
+        <a href="" class="reload">Reload</a>
+        <a class="dismiss">🗙</a>
+    </div>
+    <script src="_framework/blazor.webassembly.js"></script>
+    <script src="_content/ErCreator.Canvas/js/canvas-interop.js?v=cdab43cdb800"></script>
+</body>
+
+</html>
