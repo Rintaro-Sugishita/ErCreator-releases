@@ -111,6 +111,6 @@ model.ai/
 使い方:
 
 - Desktop: 設定 →「ファイル設定」タブの「保存時に AI 用の分割ファイルを出力する」をオンにすると、保存のたびに更新されます（設定はファイルごとに .ermlx へ保存されます）。
-- CLI: `ercreator export --in model.ermlx --format ai-split --out model.ai`
+- CLI: `ercreator-cli export --in model.ermlx --format ai-split --out model.ai`
 
 **書き戻しはしません。** 編集するのは `.ermlx` で、分割ファイルは常にそこから作り直される派生物です。

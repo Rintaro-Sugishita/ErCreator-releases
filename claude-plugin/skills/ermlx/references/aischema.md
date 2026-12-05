@@ -1,4 +1,4 @@
-# AiSchema JSON (input of `ercreator convert --from-aischema`)
+# AiSchema JSON (input of `ercreator-cli convert --from-aischema`)
 
 A compact, layout-free description of a schema. The CLI turns it into an `.ermlx` with
 entity IDs, length domains, relationship names, pages, shortcuts and an automatic layout.

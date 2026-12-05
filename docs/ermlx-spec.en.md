@@ -11,7 +11,7 @@ An `.ermlx` file is plain **YAML** text: people can read and write it, Git can d
 
 > This specification is written for **producers** of files (people, scripts, AI). ErCreator fills in anything that is not written with default values (see [Omitted values](#omitted-values)).
 >
-> Loading is lenient: unknown keys are ignored and broken references are silently dropped. Check a file you wrote with the CLI: `ercreator validate --in <file.ermlx>` (unknown keys, missing required keys, duplicate IDs, broken references, unknown types, colour format, plus the same model checks as the app; `--format json` for machine-readable output).
+> Loading is lenient: unknown keys are ignored and broken references are silently dropped. Check a file you wrote with the CLI: `ercreator-cli validate --in <file.ermlx>` (unknown keys, missing required keys, duplicate IDs, broken references, unknown types, colour format, plus the same model checks as the app; `--format json` for machine-readable output).
 
 > **Header lines**: files saved by ErCreator start with a YAML comment linking to this specification,
 > so that an AI or a script handed only the file can find the spec. The header is a comment, so it is
@@ -429,12 +429,12 @@ CommonColumnTemplates:
 
 ### 2.11 IgnoredIssues
 
-Settings that ignore validation issues (the GUI validation list and `ercreator validate`). They can be written for
+Settings that ignore validation issues (the GUI validation list and `ercreator-cli validate`). They can be written for
 the whole file (`FilePolicies`) and on tables, columns, indexes, relationships and domains. Errors can be ignored too.
 
 | Key | Type | Default | Description |
 |---|---|---|---|
-| `Code` | string | — | **Validation code name** (e.g. `ColumnNameReserved`, `EntityNoPk`, `NotNullNoDefault`); the same as `code` in `ercreator validate --format json` |
+| `Code` | string | — | **Validation code name** (e.g. `ColumnNameReserved`, `EntityNoPk`, `NotNullNoDefault`); the same as `code` in `ercreator-cli validate --format json` |
 | `Reason` | string | none | Why it is ignored (optional) |
 
 - An ignore on an object applies only to that object's issues. An ignore on a table also applies to the same code reported for its columns and indexes

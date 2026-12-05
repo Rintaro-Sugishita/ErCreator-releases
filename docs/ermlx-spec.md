@@ -11,7 +11,7 @@ ErCreator のプロジェクトファイル **`.ermlx`** のデータ構造を�
 
 > 本書はファイルを**書く側**（人・スクリプト・AI）向けの仕様です。ErCreator は書かれていない項目を既定値で補って読み込みます（[省略時の扱い](#省略時の扱い)）。
 >
-> 読み込みは寛容で、未知のキーは無視され、参照切れは黙って失われます。書いたファイルは CLI の `ercreator validate --in <file.ermlx>` で検証できます（未知のキー・必須キーの欠落・ID 重複・参照切れ・未知の型・色の書式と、アプリと同じモデル検証。`--format json` で機械可読な出力）。
+> 読み込みは寛容で、未知のキーは無視され、参照切れは黙って失われます。書いたファイルは CLI の `ercreator-cli validate --in <file.ermlx>` で検証できます（未知のキー・必須キーの欠落・ID 重複・参照切れ・未知の型・色の書式と、アプリと同じモデル検証。`--format json` で機械可読な出力）。
 
 > **先頭のヘッダ行**: ErCreator が保存したファイルは、先頭に本仕様へのリンクを書いた YAML コメントが付きます。
 > AI やスクリプトにファイルだけを渡したときに仕様の在りかが分かるようにするためのものです。
@@ -429,12 +429,12 @@ CommonColumnTemplates:
 
 ### 2.11 IgnoredIssues
 
-検証（GUI の検証一覧・`ercreator validate`）の指摘を無視する設定です。ファイル全体（`FilePolicies`）と、
+検証（GUI の検証一覧・`ercreator-cli validate`）の指摘を無視する設定です。ファイル全体（`FilePolicies`）と、
 テーブル・カラム・インデックス・リレーション・ドメインの各オブジェクトに書けます。エラーも無視できます。
 
 | キー | 型 | 既定 | 説明 |
 |---|---|---|---|
-| `Code` | 文字列 | — | **検証コード名**（例: `ColumnNameReserved`, `EntityNoPk`, `NotNullNoDefault`）。`ercreator validate --format json` の `code` と同じ |
+| `Code` | 文字列 | — | **検証コード名**（例: `ColumnNameReserved`, `EntityNoPk`, `NotNullNoDefault`）。`ercreator-cli validate --format json` の `code` と同じ |
 | `Reason` | 文字列 | なし | 無視する理由（任意） |
 
 - オブジェクトに書いた無視はその対象の指摘だけに効きます。テーブルに書いた無視は、そのテーブルの列・インデックスの同じコードの指摘にも効きます

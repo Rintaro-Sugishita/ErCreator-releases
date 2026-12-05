@@ -18,7 +18,7 @@ human-readable (logical) name in `Comment`.
 
 ## Step 0 — Pick the path
 
-Run `ercreator --help`.
+Run `ercreator-cli --help`.
 
 - **It works → Path A** (recommended: the CLI assigns IDs, lays out the diagram and validates).
 - **Not found, but `dotnet --version` reports 10 or later** → ask the user whether to install
@@ -67,7 +67,7 @@ Use type names from [references/types.md](references/types.md) for the target da
 
 2. **Convert**:
    ```sh
-   ercreator convert --from-aischema model.json --out model.ermlx --db postgres \
+   ercreator-cli convert --from-aischema model.json --out model.ermlx --db postgres \
      --layout hierarchical --page-name main --max-fanout 6
    ```
    - `--db` is `postgres | mysql | sqlserver | oracle`.
@@ -88,7 +88,7 @@ Use type names from [references/types.md](references/types.md) for the target da
 
 4. **Validate** and fix until clean:
    ```sh
-   ercreator validate --in model.ermlx --format json
+   ercreator-cli validate --in model.ermlx --format json
    ```
    Exit code 0 = no errors. Fix every `critical` and `warning` issue (each has `code`, `message`,
    `path`, `line`). `information` issues are advice: `NotNullNoDefault` can be ignored; consider the rest.
@@ -110,7 +110,7 @@ template. The essentials:
 - Lay entities out on a grid so they don't overlap (formula in the reference).
 
 Then run through the self-check list at the end of the reference. If the CLI becomes
-available, run `ercreator validate` as well.
+available, run `ercreator-cli validate` as well.
 
 ## Editing an existing file
 
@@ -131,7 +131,7 @@ available, run `ercreator validate` as well.
 
 ## Mermaid input
 
-`ercreator convert --from-mermaid diagram.md --out model.ermlx --db postgres` accepts a Mermaid
+`ercreator-cli convert --from-mermaid diagram.md --out model.ermlx --db postgres` accepts a Mermaid
 `erDiagram`, but it treats each relationship **label as the child FK column names**
 (`users ||--o{ posts : "user_id"`). Rewrite verb labels such as `: has` to FK column names first,
 or translate the diagram to AiSchema JSON (Path A) to keep NULL-ability, defaults and comments,
