@@ -27,6 +27,10 @@ Run `ercreator-cli --help`.
 
 Editing an existing `.ermlx` → see "Editing an existing file" below (either path).
 
+**Specs of the installed version:** when the CLI works, `ercreator-cli docs` lists the specifications bundled with it
+(`ercreator-cli docs ermlx-spec`, `docs excel-template`, `docs import-export` ...). They match the user's app version and
+may describe settings newer than this skill's references: when they differ, follow `ercreator-cli docs`.
+
 ## Step 1 — Design first
 
 Decide before writing any file:

@@ -127,6 +127,37 @@ Other rules:
 
 When you choose a template, anything that breaks these rules is shown as a warning.
 
+### Keys for items the default template does not show
+
+These keys are not model properties: ErCreator works their values out on export. Put them in a custom template to show them; they are read back as well.
+
+| Key | Where | Value written | Read back |
+|---|---|---|---|
+| `{{Tag:key}}` | Header of the per-table sheet and the table list (table tags); column row and column list (column tags) | The value of the tag "key=value" (several with the same key: joined with ", ") | Added as tags |
+| `{{Tags}}` | Same | Every tag (`key=value, value, ...`) | Added as tags |
+| `{{UniqueKeyNo}}` | Column row, column list | The numbers of the unique indexes holding the column (`1`, `1,2`), in the order of the table's unique indexes | Only when the template has no index table: the columns with the same number make one unique index (named `<table>_uk<number>`) |
+| `{{PrimaryKeyMark}}` | Column row, column list | `○` for a primary key column (instead of the number of `{{PrimaryKeyNumber}}`) | Without `{{PrimaryKeyNumber}}`: the marked columns become primary key 1, 2, ... from the top |
+| `{{IndexColumn1}}`, `{{IndexColumn2}}`, ... | Index row | One index column per cell. Columns past the last numbered cell continue in the cells to its right (in its format) | The numbered cells, then the non-empty cells to the right, in order |
+| `{{Log}}` | Column row | The log cell (blank = copied / `-` = excluded / `→name`). Shown for tables without a log setting too (blank) | Read as the log column |
+| `{{LogOnly}}` | Column row, column list | `○` on the row of a log-only column, blank for the table's own columns | The marked rows are read as log-only columns |
+
+- With `{{Log}}` in the template, no "Log" column is added right of the column table (the log block is still written).
+- Log-only columns (columns only the log table has, such as the time of the change) are listed after the table's own columns as ordinary rows of the column table, marked `○` in a "Log only" column. The column list sheet lists them the same way. With `{{LogOnly}}` in the template, the mark goes to that cell and no "Log only" column is added.
+  - A table that uses the log template shows the template's log-only columns for reference (not while its log is off). On import the template (the "Settings" sheet) counts and these rows are not read.
+  - A table's own log-only columns are written even while its log is off, and read back as that table's log-only columns.
+  - With "On Excel export, put the log-only columns in the log table block below the column table instead of in it" on in the settings window, they are written in the earlier layout (a "Log-only columns" table in the ■Log table block; saved in the .ermlx as `FilePolicies.IsExcelLogColumnsInBlock`, so the CLI export follows it too). Import reads both layouts.
+- How unique keys are entered and stored does not change: `{{UniqueKeyNo}}` is a way of showing the unique indexes as numbers.
+- On the header of the per-table sheet, a key inside a merged cell (other than its top-left cell) is not used.
+
+### Yes/no values
+
+Every yes/no item — null allowed (`{{AllowNull}}`), unique (`{{IndexUnique}}`), FK (`{{ForeignKey}}`), `{{PrimaryKeyMark}}`, `{{IsIdentity}}` ... —
+is written the same way: when true, the text of the file setting "Excel export: text for true" (`FilePolicies.ExcelTrueText` in the .ermlx,
+`○` when empty); when false, a blank cell. The same goes for the "Common" column and the log table / common column template fields.
+
+Import reads back the text used on export (it is stored in the workbook), and also `○`, `TRUE`, `1`, `はい` ... typed by hand as true
+(`×`, `FALSE`, `0`, `いいえ` and blank are false).
+
 ## Choosing the template (per file)
 
 - Desktop: choose it under "Excel template" in the settings window.
@@ -136,6 +167,10 @@ When you choose a template, anything that breaks these rules is shown as a warni
   Without `--template`, the template saved in the .ermlx is used, and without that, the default template.
 
 When no template is set, the Japanese or English default template is used to match the UI language.
+
+The export auto-fits the columns of the list sheets and widens columns holding long text. When a custom template sets its own
+column widths, turn on "Do not adjust column widths on Excel export (keep the template's widths)" in the settings window to keep them
+(saved in the .ermlx as `FilePolicies.IsExcelKeepColumnWidths`, so the CLI export follows it too).
 
 ## Reading back
 

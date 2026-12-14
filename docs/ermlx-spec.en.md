@@ -93,6 +93,12 @@ Design:               # appearance: display mode, page size, position and color 
 | `DefaultTextboxBackColor` | color | none | Background color of new text boxes |
 | `DefaultTextboxBorderColor` | color | none | Border color of new text boxes |
 | `IsExportAiSplitOnSave` | bool | false | Whether saving also writes the AI split files (`model.ai/`) (desktop) |
+| `AiSplitFormat` | string | none (`ddl`) | Format of the AI split files: `ddl` (annotated DDL) / `tsv` (tables) |
+| `AiSplitLayout` | string | none (`table`) | How the AI split files are cut: `table` (one per table) / `single` (one for the whole model) / `both` |
+| `IsAiSplitSeparateRelations` | bool | false | With the DDL format, whether relationships go to TSV files of their own |
+| `IsExcelKeepColumnWidths` | bool | false | Whether the Excel export keeps the template's column widths instead of fitting them to the text |
+| `IsExcelLogColumnsInBlock` | bool | false | Whether the Excel export puts the log-only columns in a table of the ■Log table block below the column table instead of as rows of the column table |
+| `ExcelTrueText` | string | none (`○`) | Text the Excel export writes for a yes/no value that is true (false is blank) |
 | `IgnoredIssues` | array | none | Validation rules ignored in the whole file ([2.11](#211-ignoredissues)) |
 
 ### 2.2 Domains

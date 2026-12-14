@@ -93,6 +93,12 @@ Design:               # 見た目: 表示モード・ページサイズ・各図
 | `DefaultTextboxBackColor` | 色 | なし | 新規テキストボックスの背景色 |
 | `DefaultTextboxBorderColor` | 色 | なし | 新規テキストボックスの枠色 |
 | `IsExportAiSplitOnSave` | bool | false | 保存時に AI 用の分割ファイル（`model.ai/`）も出力するか（desktop） |
+| `AiSplitFormat` | 文字列 | なし（`ddl`） | AI 用の分割ファイルの形式。`ddl`（注釈付き DDL）/ `tsv`（表形式） |
+| `AiSplitLayout` | 文字列 | なし（`table`） | AI 用の分割ファイルの分け方。`table`（テーブル別）/ `single`（全体を1ファイル）/ `both` |
+| `IsAiSplitSeparateRelations` | bool | false | DDL 形式でリレーションを TSV の別ファイルに出すか |
+| `IsExcelKeepColumnWidths` | bool | false | Excel 出力で列幅を自動調整せず、テンプレートの列幅のままにするか |
+| `IsExcelLogColumnsInBlock` | bool | false | Excel 出力でログ専用列をカラム表の行にせず、表の下の「■ログテーブル」ブロックに別の表で出すか |
+| `ExcelTrueText` | 文字列 | なし（`○`） | Excel 出力で、はい/いいえの項目が true のときに書く文字（false は空欄） |
 | `IgnoredIssues` | 配列 | なし | ファイル全体で無視する検証ルール（[2.11](#211-ignoredissues)） |
 
 ### 2.2 Domains

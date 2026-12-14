@@ -125,5 +125,46 @@ CREATE INDEX ix_orders_customer ON sales.orders (customer_id);
 
 - Desktop: 設定 →「ファイル設定」タブの「保存時に AI 用の分割ファイルを出力する」をオンにすると、保存のたびに更新されます（設定はファイルごとに .ermlx へ保存されます）。
 - CLI: `ercreator-cli export --in model.ermlx --format ai-split --out model.ai`
+- 仕様書（このページを含む）はインストールした版の CLI に同梱されています。`ercreator-cli docs` で一覧、
+  `ercreator-cli docs import-export` で表示できます。AI に「`ercreator-cli docs <名前>` を読んで」と頼めば、その版の仕様で作業できます。
 
 **書き戻しはしません。** 編集するのは `.ermlx` で、分割ファイルは常にそこから作り直される派生物です。
+
+### 形式とファイルの分け方（オプション）
+
+設定 →「ファイル設定」タブ（「保存時に AI 用の分割ファイルを出力する」の下）で選べます。設定は .ermlx に保存されます。
+上の説明は既定（注釈付き DDL・テーブル別）の出力です。
+
+| 設定 | 選択肢 |
+|---|---|
+| 形式 | **注釈付き DDL**（既定）/ **TSV（表形式）** |
+| ファイル | **テーブル別**（既定）/ **全体を1ファイル** / **両方** |
+| リレーションを別ファイル（TSV）に出力する | DDL 形式のとき、被参照・論理参照のコメントをやめてリレーションを TSV へ分けます（そのテーブルが持つ FOREIGN KEY は DDL に残ります）。TSV 形式では常に別ファイルです |
+
+出力されるファイル:
+
+```
+model.ai/
+  index.md                目次。形式・各ファイルの列の説明・テーブル一覧（列数・インデックス数・リレーション数・ファイル名）
+  tables/<table>.tsv      [TSV・テーブル別] 1行1項目
+  indexes/<table>.tsv     [TSV・テーブル別] そのテーブルのインデックス（無いテーブルは作りません）
+  columns.tsv             [TSV・1ファイル] 全テーブルの項目
+  indexes.tsv             [TSV・1ファイル] 全テーブルのインデックス
+  tables/<table>.sql      [DDL・テーブル別] 注釈付き DDL
+  schema.sql              [DDL・1ファイル] 全テーブルの注釈付き DDL
+  relations/<table>.tsv   [リレーションが TSV・テーブル別] そのテーブルが親のものと子のものの両方（無いテーブルは作りません）
+  relations.tsv           [リレーションが TSV] 全リレーション（このときは relationships.md の代わり）
+```
+
+TSV の列（1行目が見出し、タブ区切り）:
+
+- 項目: `table`（テーブルID）, `no`, `pk`（主キーの順番）, `uq`（その列を含むユニークインデックスの番号。`1,2` のように複数可）,
+  `name`（論理名）, `column`（項目ID＝物理名）, `type`, `size`, `scale`（小数）, `not_null`（`Y`）, `identity`（`Y`）, `default`,
+  `domain`（型の元のドメイン）, `remarks`（説明）。続けて、**カラムのタグのキーごとに 1 列**（例: タグ `混在=可` → `混在` 列に `可`）。
+  キーの無いタグは最後の `tags` 列にまとめます。
+- インデックス: `table`, `index`, `unique`（`Y`）, `columns`, `where`
+- リレーション: `name`, `parent_table`, `parent_columns`, `child_table`, `child_columns`, `cardinality`（親:子。例 `1:0..*`）,
+  `fk`（`physical`＝FK 制約あり / `logical`＝制約なし）
+
+形式や分け方を変えて出力し直すと、前の形式のファイルは削除されます。
+CLI では `--ai-format ddl|tsv`、`--ai-layout table|single|both`、`--separate-relations` で上書きできます（省略時は .ermlx の設定）。
