@@ -110,6 +110,11 @@ Sheets are recognised by their placeholders, not by their names, so a sheet can 
 | Table list | Has an `{{EntityName}}` row without `{{ColumnName}}` on the same row |
 | Column list | Has `{{EntityName}}` and `{{ColumnName}}` on the same row |
 | Relationship list | Has `{{ParentEntity}}` / `{{ChildEntity}}` |
+
+Sheets that are none of these (a cover, a revision history or any sheet the project needs) stay in the output as they are.
+The per-table sheets go where the template has its per-table sheet, in table order, so sheets placed before it in the
+template come before them and sheets placed after it come after. The exported workbook opens on the table list (or on the
+first table sheet when there is none).
 | Indexes (on their own sheet) | Has an `{{IndexName}}` row and no `{{ColumnName}}`. Like the per-table sheet it is copied once per table (named "<table sheet name>_<this sheet's name>"). |
 | Types (hidden) | Has no placeholders, so it is found by the name "型" or "Types" |
 
@@ -139,10 +144,12 @@ These keys are not model properties: ErCreator works their values out on export.
 | `{{PrimaryKeyMark}}` | Column row, column list | `○` for a primary key column (instead of the number of `{{PrimaryKeyNumber}}`) | Without `{{PrimaryKeyNumber}}`: the marked columns become primary key 1, 2, ... from the top |
 | `{{IndexColumn1}}`, `{{IndexColumn2}}`, ... | Index row | One index column per cell. Columns past the last numbered cell continue in the cells to its right (in its format) | The numbered cells, then the non-empty cells to the right, in order |
 | `{{Log}}` | Column row | The log cell (blank = copied / `-` = excluded / `→name`). Shown for tables without a log setting too (blank) | Read as the log column |
-| `{{LogOnly}}` | Column row, column list | `○` on the row of a log-only column, blank for the table's own columns | The marked rows are read as log-only columns |
+| `{{LogOnly}}` | Column row, column list | `○` on a row of the log side (a log-only column, or the log-side row of a renamed column, see below), blank for the table's own columns | The marked rows are read as log-only columns (log-side rows of renamed columns are skipped) |
 
 - With `{{Log}}` in the template, no "Log" column is added right of the column table (the log block is still written).
-- Log-only columns (columns only the log table has, such as the time of the change) are listed after the table's own columns as ordinary rows of the column table, marked `○` in a "Log only" column. The column list sheet lists them the same way. With `{{LogOnly}}` in the template, the mark goes to that cell and no "Log only" column is added.
+- Log-only columns (columns only the log table has, such as a log ID or the time of the change) are listed before or after the table's own columns, as each column's "Position" says (Leading / Trailing, chosen in the log template or the log tab; the same order as the log table), as ordinary rows of the column table marked `○` in a "Log only" column. The column list sheet lists them the same way. With `{{LogOnly}}` in the template, the mark goes to that cell and no "Log only" column is added.
+  - On import, a table's own log-only column gets its position from where its row is (before or after the table's columns). Workbooks exported before 2.7.7 listed every log-only row after the table's columns, so there the row says nothing: those columns are read as leading. The "Log-only columns" tables of the "Settings" sheet and of the ■Log table block have a "Position" column (blank = leading).
+  - With "On Excel export, also list a column renamed for the log as a row of its own for the log side" on in the settings window, a column renamed on the log side (`→name` / `→:logical`) is followed by a row with its log-side names (a primary key column is preceded by it instead, next to the log's own leading key rows), marked `○` in the "Log only" column (saved in the .ermlx as `FilePolicies.IsExcelLogRenamedRows`). Off (the default) keeps the rename in the "Log" cell of the column's row only. Import reads the rename from that cell and skips the log-side row.
   - A table that uses the log template shows the template's log-only columns for reference (not while its log is off). On import the template (the "Settings" sheet) counts and these rows are not read.
   - A table's own log-only columns are written even while its log is off, and read back as that table's log-only columns.
   - With "On Excel export, put the log-only columns in the log table block below the column table instead of in it" on in the settings window, they are written in the earlier layout (a "Log-only columns" table in the ■Log table block; saved in the .ermlx as `FilePolicies.IsExcelLogColumnsInBlock`, so the CLI export follows it too). Import reads both layouts.
@@ -229,3 +236,12 @@ The chosen files are read together as one model.
   The CLI writes English with `--lang en` (the default is Japanese).
 - Reading back accepts headings in both Japanese and English, so a workbook exported with a Japanese UI reads back with an English UI, and the other way round.
 - Template warnings are currently in Japanese only.
+
+## Timing log of an export
+
+When an export is slow, a timing log shows where the time went. It holds only the time each step took and counts
+(tables, rows, the template's sheets, formulas and so on): no table, column, sheet or file name, no path and no cell text,
+so it can be sent as it is.
+
+- Desktop: every Excel export overwrites `%LOCALAPPDATA%\ErCreator\logs\excel-export-trace.txt` (the last export only).
+- CLI: `ercreator-cli export --in model.ermlx --format excel --out out.xlsx --trace trace.txt` (without a file name, to standard error).
