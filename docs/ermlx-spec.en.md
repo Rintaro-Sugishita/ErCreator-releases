@@ -98,6 +98,7 @@ Design:               # appearance: display mode, page size, position and color 
 | `IsAiSplitSeparateRelations` | bool | false | With the DDL format, whether relationships go to TSV files of their own |
 | `IsExcelKeepColumnWidths` | bool | false | Whether the Excel export keeps the template's column widths instead of fitting them to the text |
 | `IsExcelLogColumnsInBlock` | bool | false | Whether the Excel export puts the log-only columns in a table of the ■Log table block below the column table instead of as rows of the column table |
+| `IsExcelLogRenamedRows` | bool | false | Whether the Excel export also lists a column renamed for the log (`LogColumnName` / `LogComment`) as a row of its own for the log side, right below it (false: only the "Log" cell of the column's row) |
 | `ExcelTrueText` | string | none (`○`) | Text the Excel export writes for a yes/no value that is true (false is blank) |
 | `IgnoredIssues` | array | none | Validation rules ignored in the whole file ([2.11](#211-ignoredissues)) |
 
@@ -190,6 +191,7 @@ Registers type names that the `DbType` does not provide (extension types etc.). 
 | `ExcludeFromLog` | bool | false | Not copied into the log table (body only) |
 | `LogColumnName` | string | none | Physical name on the log side (defaults to `ColumnName`) |
 | `LogComment` | string | none | Logical name on the log side (defaults to `Comment`) |
+| `LogPosition` | `Head` / `Tail` | `Head` | Log-only columns only (`LogTemplate.Columns` / `Log.Columns`): placed before (`Head`) or after (`Tail`) the entity's columns in the log table. The Excel column table follows the same order |
 | `CommonColumnId` | GUID | none | For a column materialized from a common column template, the template column's `Id` ([2.10](#210-commoncolumntemplates)) |
 | `IgnoredIssues` | array | none | Validation rules ignored for this column ([2.11](#211-ignoredissues)) |
 
@@ -210,8 +212,9 @@ Registers type names that the `DbType` does not provide (extension types etc.). 
 Defines a **log table** that has almost the same columns as the entity, without creating a separate entity.
 The log table is not stored in the file; it is built every time DDL, diffs or code are generated:
 
-- Log-only columns first (from the template or specific to this table)
+- Log-only columns first (from the template or specific to this table; except those with `LogPosition: Tail`)
 - Then the entity's columns (except `ExcludeFromLog: true`; renamed by `LogColumnName` / `LogComment`)
+- Last, the log-only columns with `LogPosition: Tail`
 - Copied columns **lose PK, IDENTITY and DEFAULT**; NOT NULL and the type are kept
 - The entity's indexes, foreign keys and CHECK constraints are not copied
 
