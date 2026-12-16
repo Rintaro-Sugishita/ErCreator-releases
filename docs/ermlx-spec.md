@@ -98,6 +98,8 @@ Design:               # 見た目: 表示モード・ページサイズ・各図
 | `IsAiSplitSeparateRelations` | bool | false | DDL 形式でリレーションを TSV の別ファイルに出すか |
 | `IsExcelKeepColumnWidths` | bool | false | Excel 出力で列幅を自動調整せず、テンプレートの列幅のままにするか |
 | `IsExcelLogColumnsInBlock` | bool | false | Excel 出力でログ専用列をカラム表の行にせず、表の下の「■ログテーブル」ブロックに別の表で出すか |
+| `IsExcelLogRenamedRows` | bool | false | Excel 出力で、ログ側で改名した列（`LogColumnName` / `LogComment`）の直下にログ側の行も独立して出すか（false は本体の行の「ログ」欄だけ） |
+| `IsExcelEvaluateFormulas` | bool | false | Excel 出力で数式を保存前に計算し、結果の値も入れるか（false は数式だけ。Excel で開いたときに計算される） |
 | `ExcelTrueText` | 文字列 | なし（`○`） | Excel 出力で、はい/いいえの項目が true のときに書く文字（false は空欄） |
 | `IgnoredIssues` | 配列 | なし | ファイル全体で無視する検証ルール（[2.11](#211-ignoredissues)） |
 
@@ -137,6 +139,7 @@ Domains:
 ### 2.4 CustomBuiltInTypes
 
 `DbType` の組み込み型にない型名（拡張型など）を登録します。通常は不要です。
+エディタでは「ドメイン / 型」の編集画面の「ユーザー定義の型（システム型）」で追加・編集でき、列やドメインの型として組み込み型と同じように選べます。
 
 | キー | 型 | 説明 |
 |---|---|---|
@@ -190,6 +193,7 @@ Domains:
 | `ExcludeFromLog` | bool | false | ログテーブルに含めない（本体専用） |
 | `LogColumnName` | 文字列 | なし | ログテーブル側の物理名（省略時は `ColumnName`） |
 | `LogComment` | 文字列 | なし | ログテーブル側の論理名（省略時は `Comment`） |
+| `LogPosition` | `Head` / `Tail` | `Head` | ログ専用列（`LogTemplate.Columns` / `Log.Columns`）だけで使う。ログテーブルで本体の列より前（`Head`）に置くか後ろ（`Tail`）に置くか。Excel のカラム表の並びもこれに従う |
 | `CommonColumnId` | GUID | なし | 共通列テンプレートから実体化した列なら、テンプレート列の `Id`（[2.10](#210-commoncolumntemplates)） |
 | `IgnoredIssues` | 配列 | なし | このカラムで無視する検証ルール（[2.11](#211-ignoredissues)） |
 
@@ -210,8 +214,9 @@ Domains:
 本体とほぼ同じ列を持つ**ログテーブル**を、別エンティティを作らずに定義します。
 ログテーブルはファイルに保存されず、DDL・差分・コード生成のたびに次の規則で組み立てられます。
 
-- 先頭にログ専用列（テンプレートまたはこのテーブル専用の列）
+- 先頭にログ専用列（テンプレートまたはこのテーブル専用の列。`LogPosition: Tail` の列を除く）
 - 続いて本体の列（`ExcludeFromLog: true` の列は除く。`LogColumnName` / `LogComment` で改名）
+- 最後に `LogPosition: Tail` のログ専用列
 - 本体からコピーした列は **PK・IDENTITY・既定値を外し**、NOT NULL と型は維持
 - 本体のインデックス・FK・CHECK 制約はコピーしない
 
