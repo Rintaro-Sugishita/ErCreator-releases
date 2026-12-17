@@ -102,6 +102,11 @@ Excel export uses a template with `{{placeholder}}` keys that you can replace wi
 
 The UI is available in Japanese and English — switch with the **JA / EN** toggle.
 
+In the desktop app, the open file is not locked: an AI agent or another tool can change it while it is open.
+The app notices the change and merges it with your unsaved edits by table and property. What the file changed is
+marked on the canvas, and where both sides changed the same property you pick the side in a panel (or compare the
+two as ermlx files in VS Code).
+
 ## License / Terms of Use
 ErCreator is **free to use, including for commercial use**, but it is **not open source** — all rights are reserved by the developer. See **[LICENSE.md](LICENSE.md)** (利用規約 / Terms of Use) for the full terms, including the no-warranty disclaimer and data-handling notes.
 

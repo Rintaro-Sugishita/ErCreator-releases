@@ -132,6 +132,10 @@ available, run `ercreator-cli validate` as well.
 - Leave `Structure.LastGeneratedData` untouched if present (the app uses it for DDL diffs);
   never add it to a new file.
 - Validate afterwards (Path A step 4, or the Path B self-check).
+- The file may be open in the ErCreator desktop app while you edit it. The app notices the change and
+  merges it with the user's unsaved edits table by table and property by property (keys: `Id`, else the
+  name); the user decides only where both changed the same property. Keeping `Id` values (also column
+  `Id`s when present) keeps a rename a rename instead of a removal plus an addition.
 
 ## Mermaid input
 
