@@ -158,11 +158,11 @@ model.ai/
 
 TSV の列（1行目が見出し、タブ区切り）:
 
-- 項目: `table`（テーブルID）, `no`, `pk`（主キーの順番）, `uq`（その列を含むユニークインデックスの番号。`1,2` のように複数可）,
+- 項目: `table`（テーブルID。1ファイル版のみ。テーブル別のファイルはファイル名でテーブルが分かるので省きます）, `no`, `pk`（主キーの順番）, `uq`（その列を含むユニークインデックスの番号。`1,2` のように複数可）,
   `name`（論理名）, `column`（項目ID＝物理名）, `type`, `size`, `scale`（小数）, `not_null`（`Y`）, `identity`（`Y`）, `default`,
   `domain`（型の元のドメイン）, `remarks`（説明）。続けて、**カラムのタグのキーごとに 1 列**（例: タグ `混在=可` → `混在` 列に `可`）。
   キーの無いタグは最後の `tags` 列にまとめます。
-- インデックス: `table`, `index`, `unique`（`Y`）, `columns`, `where`
+- インデックス: `table`（1ファイル版のみ）, `index`, `unique`（`Y`）, `columns`, `where`
 - リレーション: `name`, `parent_table`, `parent_columns`, `child_table`, `child_columns`, `cardinality`（親:子。例 `1:0..*`）,
   `fk`（`physical`＝FK 制約あり / `logical`＝制約なし）
 

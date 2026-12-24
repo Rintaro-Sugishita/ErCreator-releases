@@ -132,6 +132,14 @@ available, run `ercreator-cli validate` as well.
 - Leave `Structure.LastGeneratedData` untouched if present (the app uses it for DDL diffs);
   never add it to a new file.
 - Validate afterwards (Path A step 4, or the Path B self-check).
+- The file may be open in the ErCreator desktop app while you edit it. The app notices the change and
+  merges it with the user's unsaved edits table by table and property by property (keys: `Id`, else the
+  name); the user decides only where both changed the same property. Keeping `Id` values (also column
+  `Id`s when present) keeps a rename a rename instead of a removal plus an addition.
+- A git conflict in an `.ermlx` file: do not hand-edit conflict markers. With the merge driver
+  (`ercreator-cli git-setup`, `*.ermlx merge=ermlx` in `.gitattributes`) git merges by the model and leaves
+  only values changed on both sides, written with the "ours" value; ask the user to resolve those in the
+  ErCreator app (it shows both sides and runs `git add` on save), unless they tell you which side to take.
 
 ## Mermaid input
 
