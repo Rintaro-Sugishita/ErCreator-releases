@@ -86,6 +86,9 @@ Structure:
           ChildColumnNames: [customer_id]
           ParentCardinality: One                 # default One; ZeroOrOne for a nullable FK
           ChildCardinality: ZeroOrMore           # default ZeroOrMore; OneOrMore | One | ZeroOrOne
+          # Condition: "target_type = 'customer'"  # optional: holds only for such rows (documentation, not in DDL);
+          #                                          use NeedForeignKey: false when the column refers to several tables
+          # Remarks: free text                     # optional
 Design:
   ColumnType: All                    # required in practice: without it the desktop app shows no columns
   ItemType: ColumnName, Type, PkText

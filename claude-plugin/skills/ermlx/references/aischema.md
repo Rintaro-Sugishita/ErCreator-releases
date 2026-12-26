@@ -78,6 +78,8 @@ entity IDs, length domains, relationship names, pages, shortcuts and an automati
 | `ChildCardinality` | `ZeroOrMore` (default), `Many` (= one or more), `One`, `ZeroOrOne`. |
 | `Name` | FK constraint name. Omitted = `{child}_{cols}_fkey`. |
 | `NeedForeignKey` | Emit FOREIGN KEY in DDL (default `true`). |
+| `Condition` | When the relationship holds, as an SQL expression over the child's columns (`target_type = 'customer'`). Omit when it always does. If the same column refers to different tables by the condition, set `NeedForeignKey` to `false`. |
+| `Remarks` | Free-form remarks. |
 
 `Assumptions` and `OpenQuestions` arrays may be present; the converter ignores them.
 
