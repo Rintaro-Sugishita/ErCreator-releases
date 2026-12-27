@@ -67,11 +67,12 @@ flowchart LR
 | 形式 | 🖥️ Desktop | 🌐 Web | ⌨️ CLI | 備考 |
 |---|:--:|:--:|:--:|---|
 | **ermlx で保存** | ✓ | ✓ | — | ネイティブ形式。 |
-| **DDL 生成** | ✓ | ✓ | – | PostgreSQL / Oracle / MySQL / SQL Server。Web はエンティティ右クリック→「create table」/「drop → create table」。 |
-| **DDL 差分生成** | ✓ | – | ✓ | 別ファイル / Git ログ / 実DB と比較して ALTER 等を生成。CLI は `diff`。 |
+| **DDL 生成** | ✓ | ✓ | ✓ | PostgreSQL / Oracle / MySQL / SQL Server。CLI は `export --format ddl`。Web はエンティティ右クリック→「create table」/「drop → create table」。 |
+| **DDL 差分生成** | ✓ | – | ✓ | 別ファイル / Git ログ / 実DB と比較して ALTER 等を生成。CLI は `diff`（`--from` で別ファイル、`--conn` で実DB と比較）。 |
 | **Excel** | ✓ | △ | ✓ | 定義書として出力。`{{}}` プレースホルダで自分のテンプレートも使える（[Excel テンプレート仕様](excel-template.md)）。1 テーブル 1 ファイルでも出力できる（CLI は `--per-table`）。Web は開発用 `/ddl` ページでのみ試験的。CLI は `export --format excel`。 |
 | **A5:SQL Mk-2（.a5er）** | ✓ | – | – | |
-| **Mermaid** | ✓ | – | – | ER 図（全体 / 現在ページ）と依存関係ツリー。 |
+| **Mermaid** | ✓ | △ | ✓ | ER 図（全体 / 現在ページ）と依存関係ツリー。機能の CRUD を渡して関係するテーブルだけを切り出すこともできる（ツールバー「ツール ▾」の「CRUD図・機能別ER図」。プレビュー付き、CLI は `export --format mermaid --crud`、保存した機能なら `--feature`）。Web は切り出しのみ。 |
+| **CRUD図** | ✓ | ✓ | ✓ | 保存した機能とテーブルの CRUD。単独の Excel（集計・明細・全体・分類ごと。取込は明細だけ）。CLI は `export --format crud`（.xlsx のほか、タブ区切り / Markdown も可）と `import-crud`。書式は [excel-template.md](excel-template.md) の「CRUD図の Excel」。 |
 | **画像 PNG** | ✓ | ✓ | – | |
 | **画像 SVG / PDF** | – | ✓ | – | Web のみ（クライアント側で生成）。 |
 | **ソースコード生成** | ✓ | – | ✓ | ErCodeGenerator（テンプレートベースのコード生成）。CLI は `generate`。 |
@@ -158,11 +159,11 @@ model.ai/
 
 TSV の列（1行目が見出し、タブ区切り）:
 
-- 項目: `table`（テーブルID）, `no`, `pk`（主キーの順番）, `uq`（その列を含むユニークインデックスの番号。`1,2` のように複数可）,
+- 項目: `table`（テーブルID。1ファイル版のみ。テーブル別のファイルはファイル名でテーブルが分かるので省きます）, `no`, `pk`（主キーの順番）, `uq`（その列を含むユニークインデックスの番号。`1,2` のように複数可）,
   `name`（論理名）, `column`（項目ID＝物理名）, `type`, `size`, `scale`（小数）, `not_null`（`Y`）, `identity`（`Y`）, `default`,
   `domain`（型の元のドメイン）, `remarks`（説明）。続けて、**カラムのタグのキーごとに 1 列**（例: タグ `混在=可` → `混在` 列に `可`）。
   キーの無いタグは最後の `tags` 列にまとめます。
-- インデックス: `table`, `index`, `unique`（`Y`）, `columns`, `where`
+- インデックス: `table`（1ファイル版のみ）, `index`, `unique`（`Y`）, `columns`, `where`
 - リレーション: `name`, `parent_table`, `parent_columns`, `child_table`, `child_columns`, `cardinality`（親:子。例 `1:0..*`）,
   `fk`（`physical`＝FK 制約あり / `logical`＝制約なし）
 

@@ -41,6 +41,7 @@ Structure:            # 論理構造: DB 種別・ドメイン・エンティテ
   CustomBuiltInTypes: [...]
   LogTemplate: {...}  # ログテーブルの共通テンプレート（任意）
   CommonColumnTemplates: [...]  # 共通列テンプレート（任意）
+  Features: [...]     # 機能と、使うテーブルの CRUD（任意）
   Pages:
     - PageName: main
       Entities: [...]
@@ -82,6 +83,7 @@ Design:               # 見た目: 表示モード・ページサイズ・各図
 | `CustomBuiltInTypes` | 配列 | 組み込み型にない型を登録したもの（[2.4](#24-custombuiltintypes)） |
 | `LogTemplate` | オブジェクト | ログテーブルの共通テンプレート（任意）（[2.8](#28-logtemplate)） |
 | `CommonColumnTemplates` | 配列 | 共通列テンプレート（任意）（[2.10](#210-commoncolumntemplates)） |
+| `Features` | 配列 | 機能と、使うテーブルの CRUD（任意）（[2.12](#212-features)） |
 | `LastGeneratedData` | オブジェクト | 前回 DDL 生成時のスナップショット。**アプリが内部で使う値なので、書く側は省略してください** |
 | `Pages` | 配列 | ページ（[2.5](#25-pages)） |
 
@@ -98,7 +100,11 @@ Design:               # 見た目: 表示モード・ページサイズ・各図
 | `IsAiSplitSeparateRelations` | bool | false | DDL 形式でリレーションを TSV の別ファイルに出すか |
 | `IsExcelKeepColumnWidths` | bool | false | Excel 出力で列幅を自動調整せず、テンプレートの列幅のままにするか |
 | `IsExcelLogColumnsInBlock` | bool | false | Excel 出力でログ専用列をカラム表の行にせず、表の下の「■ログテーブル」ブロックに別の表で出すか |
+| `IsExcelLogRenamedRows` | bool | false | Excel 出力で、ログ側で改名した列（`LogColumnName` / `LogComment`）の直下にログ側の行も独立して出すか（false は本体の行の「ログ」欄だけ） |
+| `IsExcelEvaluateFormulas` | bool | false | Excel 出力で数式を保存前に計算し、結果の値も入れるか（false は数式だけ。Excel で開いたときに計算される） |
 | `ExcelTrueText` | 文字列 | なし（`○`） | Excel 出力で、はい/いいえの項目が true のときに書く文字（false は空欄） |
+| `CrudExcelRows` | 文字列 | なし（自動） | CRUD図の Excel の表で行にするもの。`feature` = 機能、`table` = テーブル。省略時は多い方 |
+| `CrudExcelTemplatePath` | 文字列 | なし | CRUD図の Excel のテンプレート（.ermlx からの相対パス） |
 | `IgnoredIssues` | 配列 | なし | ファイル全体で無視する検証ルール（[2.11](#211-ignoredissues)） |
 
 ### 2.2 Domains
@@ -114,6 +120,8 @@ Design:               # 見た目: 表示モード・ページサイズ・各図
 | `DefaultValue` | 文字列 | 空 | 既定値（SQL 式のまま。例: `0`, `'none'`, `now()`） |
 | `DefaultName` | 文字列 | 空 | このドメインを使う列の既定物理名（任意） |
 | `IgnoredIssues` | 配列 | なし | このドメインで無視する検証ルール（[2.11](#211-ignoredissues)） |
+| `Codes` | 配列 | なし | 区分値。この型の列に入る値と意味。要素は `Value`（値。必須・引用符なし）と `Name`（名称） |
+| `NeedCodeCheck` | bool | false | この型の列に、`Codes` の値だけを許す CHECK 制約を DDL に出力する（ログテーブルには出しません） |
 | `Remarks` | 文字列 | 空 | 備考 |
 
 ```yaml
@@ -123,7 +131,18 @@ Domains:
     Suffix1: 10
     Suffix2: 2
     DefaultValue: "0"
+  - TypeName: 注文状態
+    ParentTypeName: integer
+    Codes:
+      - Value: "1"
+        Name: 受付
+      - Value: "2"
+        Name: 出荷済
+    NeedCodeCheck: true   # CHECK (status IN (1, 2))
 ```
+
+`Codes` を書かないドメインは、親ドメインの区分値を引き継ぎます。画面と Excel 定義書では `1:受付, 2:出荷済` の 1 行で書きます
+（値や名称に `,` `:` `=` を含むときは `"` で囲みます）。
 
 ### 2.3 Sequences
 
@@ -137,6 +156,7 @@ Domains:
 ### 2.4 CustomBuiltInTypes
 
 `DbType` の組み込み型にない型名（拡張型など）を登録します。通常は不要です。
+エディタでは「ドメイン / 型」の編集画面の「ユーザー定義の型（システム型）」で追加・編集でき、列やドメインの型として組み込み型と同じように選べます。
 
 | キー | 型 | 説明 |
 |---|---|---|
@@ -190,6 +210,7 @@ Domains:
 | `ExcludeFromLog` | bool | false | ログテーブルに含めない（本体専用） |
 | `LogColumnName` | 文字列 | なし | ログテーブル側の物理名（省略時は `ColumnName`） |
 | `LogComment` | 文字列 | なし | ログテーブル側の論理名（省略時は `Comment`） |
+| `LogPosition` | `Head` / `Tail` | `Head` | ログ専用列（`LogTemplate.Columns` / `Log.Columns`）だけで使う。ログテーブルで本体の列より前（`Head`）に置くか後ろ（`Tail`）に置くか。Excel のカラム表の並びもこれに従う |
 | `CommonColumnId` | GUID | なし | 共通列テンプレートから実体化した列なら、テンプレート列の `Id`（[2.10](#210-commoncolumntemplates)） |
 | `IgnoredIssues` | 配列 | なし | このカラムで無視する検証ルール（[2.11](#211-ignoredissues)） |
 
@@ -210,8 +231,9 @@ Domains:
 本体とほぼ同じ列を持つ**ログテーブル**を、別エンティティを作らずに定義します。
 ログテーブルはファイルに保存されず、DDL・差分・コード生成のたびに次の規則で組み立てられます。
 
-- 先頭にログ専用列（テンプレートまたはこのテーブル専用の列）
+- 先頭にログ専用列（テンプレートまたはこのテーブル専用の列。`LogPosition: Tail` の列を除く）
 - 続いて本体の列（`ExcludeFromLog: true` の列は除く。`LogColumnName` / `LogComment` で改名）
+- 最後に `LogPosition: Tail` のログ専用列
 - 本体からコピーした列は **PK・IDENTITY・既定値を外し**、NOT NULL と型は維持
 - 本体のインデックス・FK・CHECK 制約はコピーしない
 
@@ -265,6 +287,9 @@ Domains:
 | `IsInheritRelationship` | bool | false | 継承関係か（FK ではない） |
 | `IgnoredIssues` | 配列 | なし | このリレーションで無視する検証ルール（[2.11](#211-ignoredissues)） |
 | `IsDisabled` | bool | false | 無効（ドラフト）状態。検証・DDL・ジェネレータの対象外（[2.12](#212-isdisabled無効--ドラフト)） |
+| `OnDelete` / `OnUpdate` | 列挙 | `NoAction` | FK の ON DELETE / ON UPDATE。`NoAction` / `Restrict` / `Cascade` / `SetNull` / `SetDefault`。`NeedForeignKey` が true のときだけ使い、`NoAction` は DDL に書きません。DB にない動作（Oracle の ON UPDATE、MySQL の SET DEFAULT など）は DDL に出さず、検証で警告します |
+| `Condition` | 文字列 | 空 | リレーションが成り立つ条件（子の列に対する SQL 式。例: `target_type = 'customer'`）。空なら常に成り立つ。FOREIGN KEY には条件を付けられないため DDL には出ません。同じ列が条件で別の表を指すときは `NeedForeignKey` を false にします |
+| `Remarks` | 文字列 | 空 | 備考 |
 
 多重度（`Cardinality`）: `None` / `Zero` / `One` / `More` / `ZeroOrOne` / `ZeroOrMore` / `OneOrMore`
 
@@ -380,7 +405,8 @@ Design:
 
 - テンプレートの列はテーブルの `Columns` に**実際の列として**入ります（`CommonColumnId` でテンプレート列と紐付け）。他テーブルからの FK の参照先にも、インデックスの対象にもできます
 - 定義（`ColumnName`・`Comment`・`Desctiption`・`TypeName`・`AllowNull`・`PrimaryKeyNumber`・`IsIdentity`・`DefaultValue`）は**テンプレートが正**です。読み込み時にテンプレートの内容で上書きされます
-- テーブル固有の値（`BackgroundColor`・`Tags`・`ExcludeFromLog`・`LogColumnName`・`LogComment`）は上書きされません
+- テーブル固有の値（`BackgroundColor`・`Tags`）は上書きされません
+- ログの設定（`ExcludeFromLog`・`LogColumnName`・`LogComment`）は、テンプレートの列に書いたものだけがテンプレートの値で上書きされます。テンプレートの列で省略したものはテーブルごとの値のままです
 - 列の並びは「先頭の共通列 → テーブル固有の列 → 末尾の共通列」に整えられます
 - 手で書く場合、テーブルの `Columns` に共通列を書く必要はありません。`CommonTemplateId` を指定すれば読み込み時に追加されます（同名の列があればそれを紐付けます）
 
@@ -480,6 +506,39 @@ Entities:
   - EntityName: wip_invoice
     Id: 7f1c4b90-55a2-4e63-9d18-0c2e8a7b3d44
     IsDisabled: true
+```
+
+### 2.12 Features
+
+システムの機能（画面・バッチ・API など）と、それぞれが使うテーブルを CRUD で書いたものです。設計の記録用で、DDL には影響しません。
+CRUD図・切り出し図・「使っている機能」の逆引きの元になります。
+
+| キー | 型 | 既定 | 説明 |
+|---|---|---|---|
+| `Name` | 文字列 | — | **必須。** 機能名（ファイル内で一意） |
+| `Category` | 文字列 | 空 | 分類（受注・在庫など）。CRUD図の Excel で、分類ごとにシートを分けます |
+| `Remarks` | 文字列 | 空 | 備考 |
+| `Tables` | 配列 | 空 | 使うテーブル |
+
+`Tables` の要素:
+
+| キー | 型 | 既定 | 説明 |
+|---|---|---|---|
+| `EntityId` | GUID | なし | テーブルの `Id` |
+| `EntityName` | 文字列 | 空 | テーブルの物理名（ID で見つからないときの予備） |
+| `Operations` | 文字列 | 空 | `C` `R` `U` `D` のうち行うもの（例: `CR`）。空は「使うが操作は未記入」 |
+
+```yaml
+Features:
+  - Name: 受注登録
+    Category: 受注
+    Remarks: 受注入力画面
+    Tables:
+      - EntityId: 5d2a9e41-2c7b-4f0e-8a3d-6b4c1e9f2a77
+        EntityName: orders
+        Operations: CR
+      - EntityName: stocks
+        Operations: RU
 ```
 
 ---

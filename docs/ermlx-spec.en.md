@@ -41,6 +41,7 @@ Structure:            # logical model: DB type, domains, entities, columns, rela
   CustomBuiltInTypes: [...]
   LogTemplate: {...}  # project-wide template for log tables (optional)
   CommonColumnTemplates: [...]  # common column templates (optional)
+  Features: [...]     # features and the CRUD of the tables they use (optional)
   Pages:
     - PageName: main
       Entities: [...]
@@ -82,6 +83,7 @@ Design:               # appearance: display mode, page size, position and color 
 | `CustomBuiltInTypes` | array | Types that are not built into the database type ([2.4](#24-custombuiltintypes)) |
 | `LogTemplate` | object | Project-wide template for log tables (optional) ([2.8](#28-logtemplate)) |
 | `CommonColumnTemplates` | array | Common column templates (optional) ([2.10](#210-commoncolumntemplates)) |
+| `Features` | array | Features and the CRUD of the tables they use (optional) ([2.12](#212-features)) |
 | `LastGeneratedData` | object | Snapshot taken when DDL was last generated. **Used internally by the app — producers should omit it** |
 | `Pages` | array | Pages ([2.5](#25-pages)) |
 
@@ -98,7 +100,11 @@ Design:               # appearance: display mode, page size, position and color 
 | `IsAiSplitSeparateRelations` | bool | false | With the DDL format, whether relationships go to TSV files of their own |
 | `IsExcelKeepColumnWidths` | bool | false | Whether the Excel export keeps the template's column widths instead of fitting them to the text |
 | `IsExcelLogColumnsInBlock` | bool | false | Whether the Excel export puts the log-only columns in a table of the ■Log table block below the column table instead of as rows of the column table |
+| `IsExcelLogRenamedRows` | bool | false | Whether the Excel export also lists a column renamed for the log (`LogColumnName` / `LogComment`) as a row of its own for the log side, right below it (false: only the "Log" cell of the column's row) |
+| `IsExcelEvaluateFormulas` | bool | false | Whether the Excel export computes the formulas before saving and stores their values too (false: formulas only, computed when the workbook is opened in Excel) |
 | `ExcelTrueText` | string | none (`○`) | Text the Excel export writes for a yes/no value that is true (false is blank) |
+| `CrudExcelRows` | string | none (auto) | What the rows of the CRUD workbook's matrices are: `feature` or `table`. Omitted = the more numerous |
+| `CrudExcelTemplatePath` | string | none | Template of the CRUD workbook (relative to the .ermlx) |
 | `IgnoredIssues` | array | none | Validation rules ignored in the whole file ([2.11](#211-ignoredissues)) |
 
 ### 2.2 Domains
@@ -114,10 +120,23 @@ User-defined types that columns can use. A column refers to a domain by writing 
 | `DefaultValue` | string | empty | Default value as an SQL expression (e.g. `0`, `'none'`, `now()`) |
 | `DefaultName` | string | empty | Default physical name for columns using this domain (optional) |
 | `IgnoredIssues` | array | none | Validation rules ignored for this domain ([2.11](#211-ignoredissues)) |
+| `Codes` | array | none | The values a column of this type can take. Each item has `Value` (required, without quotes) and `Name` (its meaning) |
+| `NeedCodeCheck` | bool | false | Writes a CHECK constraint that allows only the values in `Codes`, for each column of this type (not on log tables) |
 | `Remarks` | string | empty | Remarks |
+
+A domain without `Codes` takes those of its parent domain. The editor and the Excel document show them as one line,
+`1:Accepted, 2:Shipped` (a value or name holding `,` `:` or `=` goes in double quotes).
 
 ```yaml
 Domains:
+  - TypeName: order_status
+    ParentTypeName: integer
+    Codes:
+      - Value: "1"
+        Name: Accepted
+      - Value: "2"
+        Name: Shipped
+    NeedCodeCheck: true   # CHECK (status IN (1, 2))
   - TypeName: amount
     ParentTypeName: numeric
     Suffix1: 10
@@ -137,6 +156,7 @@ Domains:
 ### 2.4 CustomBuiltInTypes
 
 Registers type names that the `DbType` does not provide (extension types etc.). Usually not needed.
+In the editor they are added and edited under "User-defined system types" in the Domains / Types window, and columns and domains pick them like the built-in types.
 
 | Key | Type | Description |
 |---|---|---|
@@ -190,6 +210,7 @@ Registers type names that the `DbType` does not provide (extension types etc.). 
 | `ExcludeFromLog` | bool | false | Not copied into the log table (body only) |
 | `LogColumnName` | string | none | Physical name on the log side (defaults to `ColumnName`) |
 | `LogComment` | string | none | Logical name on the log side (defaults to `Comment`) |
+| `LogPosition` | `Head` / `Tail` | `Head` | Log-only columns only (`LogTemplate.Columns` / `Log.Columns`): placed before (`Head`) or after (`Tail`) the entity's columns in the log table. The Excel column table follows the same order |
 | `CommonColumnId` | GUID | none | For a column materialized from a common column template, the template column's `Id` ([2.10](#210-commoncolumntemplates)) |
 | `IgnoredIssues` | array | none | Validation rules ignored for this column ([2.11](#211-ignoredissues)) |
 
@@ -210,8 +231,9 @@ Registers type names that the `DbType` does not provide (extension types etc.). 
 Defines a **log table** that has almost the same columns as the entity, without creating a separate entity.
 The log table is not stored in the file; it is built every time DDL, diffs or code are generated:
 
-- Log-only columns first (from the template or specific to this table)
+- Log-only columns first (from the template or specific to this table; except those with `LogPosition: Tail`)
 - Then the entity's columns (except `ExcludeFromLog: true`; renamed by `LogColumnName` / `LogComment`)
+- Last, the log-only columns with `LogPosition: Tail`
 - Copied columns **lose PK, IDENTITY and DEFAULT**; NOT NULL and the type are kept
 - The entity's indexes, foreign keys and CHECK constraints are not copied
 
@@ -265,6 +287,9 @@ The log table is not stored in the file; it is built every time DDL, diffs or co
 | `IsInheritRelationship` | bool | false | Inheritance (not a foreign key) |
 | `IgnoredIssues` | array | none | Validation rules ignored for this relationship ([2.11](#211-ignoredissues)) |
 | `IsDisabled` | bool | false | Disabled (draft): left out of validation, DDL and the code generators ([2.12](#212-isdisabled-draft)) |
+| `OnDelete` / `OnUpdate` | enum | `NoAction` | ON DELETE / ON UPDATE of the FK: `NoAction` / `Restrict` / `Cascade` / `SetNull` / `SetDefault`. Used only when `NeedForeignKey` is true; `NoAction` is not written to the DDL. An action the database does not have (ON UPDATE in Oracle, SET DEFAULT in MySQL, ...) is left out of the DDL and reported by the validation |
+| `Condition` | string | empty | When the relationship holds: an SQL expression over the child's columns (e.g. `target_type = 'customer'`). Empty = always. Not written to the DDL, as a FOREIGN KEY cannot carry a condition; when one column refers to different tables by the condition, keep `NeedForeignKey` false |
+| `Remarks` | string | empty | Remarks |
 
 Cardinality: `None` / `Zero` / `One` / `More` / `ZeroOrOne` / `ZeroOrMore` / `OneOrMore`
 
@@ -380,7 +405,8 @@ A table picks one template with `CommonTemplateId`.
 
 - Template columns become **real columns** in the table's `Columns` (linked to the template column by `CommonColumnId`). They can be referenced by foreign keys from other tables and indexed
 - The definition (`ColumnName`, `Comment`, `Desctiption`, `TypeName`, `AllowNull`, `PrimaryKeyNumber`, `IsIdentity`, `DefaultValue`) **comes from the template** and is overwritten from it on load
-- Table-specific values (`BackgroundColor`, `Tags`, `ExcludeFromLog`, `LogColumnName`, `LogComment`) are not overwritten
+- Table-specific values (`BackgroundColor`, `Tags`) are not overwritten
+- Log settings (`ExcludeFromLog`, `LogColumnName`, `LogComment`) are overwritten from the template only where the template column sets them; one the template column leaves out stays per table
 - Columns are ordered: leading common columns → the table's own columns → trailing common columns
 - When writing by hand you do not need to list common columns in the table's `Columns`: setting `CommonTemplateId` adds them on load (an existing column with the same name is linked instead)
 
@@ -480,6 +506,39 @@ Entities:
   - EntityName: wip_invoice
     Id: 7f1c4b90-55a2-4e63-9d18-0c2e8a7b3d44
     IsDisabled: true
+```
+
+### 2.12 Features
+
+Features of the system (screens, batches, APIs …) and the tables each of them uses, by CRUD. They document the design and do not
+affect the DDL. The CRUD matrix, the cut-out diagram and "Features using it" are made from them.
+
+| Key | Type | Default | Description |
+|---|---|---|---|
+| `Name` | string | — | **Required.** Feature name (unique in the file) |
+| `Category` | string | empty | Group of features (orders, stock …). The CRUD workbook has a matrix sheet for each |
+| `Remarks` | string | empty | Remarks |
+| `Tables` | array | empty | Tables the feature uses |
+
+Items of `Tables`:
+
+| Key | Type | Default | Description |
+|---|---|---|---|
+| `EntityId` | GUID | none | `Id` of the table |
+| `EntityName` | string | empty | Physical name of the table (fallback when the ID is not found) |
+| `Operations` | string | empty | Those of `C` `R` `U` `D` it does (e.g. `CR`). Empty = uses the table, operations not stated |
+
+```yaml
+Features:
+  - Name: Order entry
+    Category: Orders
+    Remarks: Order entry screen
+    Tables:
+      - EntityId: 5d2a9e41-2c7b-4f0e-8a3d-6b4c1e9f2a77
+        EntityName: orders
+        Operations: CR
+      - EntityName: stocks
+        Operations: RU
 ```
 
 ---

@@ -86,6 +86,10 @@ Structure:
           ChildColumnNames: [customer_id]
           ParentCardinality: One                 # default One; ZeroOrOne for a nullable FK
           ChildCardinality: ZeroOrMore           # default ZeroOrMore; OneOrMore | One | ZeroOrOne
+          # OnDelete: Cascade                      # optional, also OnUpdate: NoAction (default) | Restrict | Cascade | SetNull | SetDefault
+          # Condition: "target_type = 'customer'"  # optional: holds only for such rows (documentation, not in DDL);
+          #                                          use NeedForeignKey: false when the column refers to several tables
+          # Remarks: free text                     # optional
 Design:
   ColumnType: All                    # required in practice: without it the desktop app shows no columns
   ItemType: ColumnName, Type, PkText
@@ -126,6 +130,10 @@ A domain's `DefaultValue` is not copied into column DDL — put defaults on the 
 `Structure.FilePolicies.IsCreateDomain: true` emits `CREATE DOMAIN`; by default the column DDL just
 uses the parent type with the length (e.g. `character varying(255)`).
 
+A domain can also list the values its columns take (status, kind, flag columns): `Codes`, a list of
+`Value` (required, as stored, no SQL quotes; quote it in YAML: `"1"`) and `Name` (its meaning).
+`NeedCodeCheck: true` adds `CHECK (col IN (...))` to the DDL. Write the values here rather than in the remarks of a column.
+
 ## Entity keys
 
 `EntityName` (required), `Id` (required GUID), `Comment`, `Remarks`, `Columns`, `Indexes`
@@ -139,6 +147,11 @@ uses the parent type with the length (e.g. `character varying(255)`).
 - Name convention: `<child>_<fk columns>_fkey`.
 - Cardinality values: `One`, `ZeroOrOne`, `ZeroOrMore`, `OneOrMore`.
 - A self reference has the same entity as parent and child (e.g. `employees.manager_id → employees.id`).
+
+## Features (optional)
+
+`Structure.Features` records what each feature (screen, batch, API) does to the tables. No effect on the DDL.
+Items: `Name` (required, unique), `Category`, `Remarks`, `Tables` (`EntityId`, `EntityName`, `Operations`: letters of `CRUD`, e.g. `CR`).
 
 ## Pages and shortcuts
 

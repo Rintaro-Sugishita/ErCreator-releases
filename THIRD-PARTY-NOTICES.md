@@ -23,6 +23,7 @@ ErCreator (web, desktop and CLI editions) includes the third-party components li
 - **Azure SDK for .NET / MSAL.NET / Microsoft.IdentityModel**（Azure.Core, Azure.Identity, Microsoft.Identity.Client, System.IdentityModel.Tokens.Jwt ほか。SQL Server 接続の依存） — © Microsoft Corporation
 - **ClosedXML.Parser** — © ClosedXML.Parser contributors
 - **jsPDF** — © James Hall, yWorks GmbH, and contributors（実行時に CDN から読み込み）
+- **Mermaid** — © Knut Sveidqvist and contributors（プレビュー表示時に CDN から読み込み）
 - **Anthropic (.NET SDK)** — © the Anthropic .NET SDK contributors（デスクトップ版）
 - **OpenAI (.NET)** — © OpenAI（デスクトップ版）
 - **MySqlConnector** — © Bradley Grainger and contributors（デスクトップ版）

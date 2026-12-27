@@ -29,8 +29,8 @@ You can save a copy anywhere you like (useful when the install folder is hard to
 | Table remarks | Same | `{{Remarks}}` |
 | Columns | Per-table sheet, the row with `{{ColumnName}}` (one row per column) | `{{ColumnName}}` `{{Comment}}` `{{DomainName}}` `{{AllowNull}}` `{{PrimaryKeyNumber}}` `{{Desctiption}}` `{{BuiltInTypeName}}` / `{{TypeName}}` `{{Suffix1}}` `{{Suffix2}}` `{{DefaultValue}}` |
 | Indexes | Per-table sheet, the row with `{{IndexName}}` (one row per index) | `{{IndexName}}` `{{IndexColumns}}` (column names separated by `,`) `{{IndexUnique}}` (○) `{{IndexWhere}}` |
-| Relationships | Relationship list sheet | `{{RelationName}}` `{{ParentEntity}}` `{{ParentColumns}}` `{{ChildEntity}}` `{{ChildColumns}}` `{{ParentCardinality}}` `{{ChildCardinality}}` `{{ForeignKey}}` (○) |
-| Domains | Domain sheet, the row with `{{TypeName}}` | `{{TypeName}}` `{{BuiltInTypeName}}` `{{Suffix1}}` `{{Suffix2}}` `{{DefaultValue}}` |
+| Relationships | Relationship list sheet | `{{RelationName}}` `{{ParentEntity}}` `{{ParentColumns}}` `{{ChildEntity}}` `{{ChildColumns}}` `{{ParentCardinality}}` `{{ChildCardinality}}` `{{ForeignKey}}` (○) `{{RelationOnDelete}}` `{{RelationOnUpdate}}` `{{RelationCondition}}` `{{RelationRemarks}}` |
+| Domains | Domain sheet, the row with `{{TypeName}}` | `{{TypeName}}` `{{BuiltInTypeName}}` `{{Suffix1}}` `{{Suffix2}}` `{{DefaultValue}}` `{{CodesText}}` (values: `1:Accepted, 2:Shipped`) |
 | Common column templates, log table settings | Added automatically on export (the "Settings" sheet, above each column table, and the ■Log table block below it) | Nothing to write in the template |
 
 - `{{no}}` is the running number of a repeated row.
@@ -110,6 +110,11 @@ Sheets are recognised by their placeholders, not by their names, so a sheet can 
 | Table list | Has an `{{EntityName}}` row without `{{ColumnName}}` on the same row |
 | Column list | Has `{{EntityName}}` and `{{ColumnName}}` on the same row |
 | Relationship list | Has `{{ParentEntity}}` / `{{ChildEntity}}` |
+
+Sheets that are none of these (a cover, a revision history or any sheet the project needs) stay in the output as they are.
+The per-table sheets go where the template has its per-table sheet, in table order, so sheets placed before it in the
+template come before them and sheets placed after it come after. The exported workbook opens on the table list (or on the
+first table sheet when there is none).
 | Indexes (on their own sheet) | Has an `{{IndexName}}` row and no `{{ColumnName}}`. Like the per-table sheet it is copied once per table (named "<table sheet name>_<this sheet's name>"). |
 | Types (hidden) | Has no placeholders, so it is found by the name "型" or "Types" |
 
@@ -135,14 +140,19 @@ These keys are not model properties: ErCreator works their values out on export.
 |---|---|---|---|
 | `{{Tag:key}}` | Header of the per-table sheet and the table list (table tags); column row and column list (column tags) | The value of the tag "key=value" (several with the same key: joined with ", ") | Added as tags |
 | `{{Tags}}` | Same | Every tag (`key=value, value, ...`) | Added as tags |
+| `{{HasTag:name}}` | Same | `○` when there is a tag named name (a tag with that key, or a label tag of that text), blank otherwise. For example `{{HasTag:論理削除}}` (logical delete) | `○`: the label tag name is added |
 | `{{UniqueKeyNo}}` | Column row, column list | The numbers of the unique indexes holding the column (`1`, `1,2`), in the order of the table's unique indexes | Only when the template has no index table: the columns with the same number make one unique index (named `<table>_uk<number>`) |
 | `{{PrimaryKeyMark}}` | Column row, column list | `○` for a primary key column (instead of the number of `{{PrimaryKeyNumber}}`) | Without `{{PrimaryKeyNumber}}`: the marked columns become primary key 1, 2, ... from the top |
 | `{{IndexColumn1}}`, `{{IndexColumn2}}`, ... | Index row | One index column per cell. Columns past the last numbered cell continue in the cells to its right (in its format) | The numbered cells, then the non-empty cells to the right, in order |
 | `{{Log}}` | Column row | The log cell (blank = copied / `-` = excluded / `→name`). Shown for tables without a log setting too (blank) | Read as the log column |
-| `{{LogOnly}}` | Column row, column list | `○` on the row of a log-only column, blank for the table's own columns | The marked rows are read as log-only columns |
+| `{{LogOnly}}` | Column row, column list | `○` on a row of the log side (a log-only column, or the log-side row of a renamed column, see below), blank for the table's own columns | The marked rows are read as log-only columns (log-side rows of renamed columns are skipped) |
 
+- Table tags are set with "Tag" in the table editor of the canvas (next to "Entity color" and "Draft (disabled)"). For `{{HasTag:x}}`, a label tag `x` and a tag `x=...` count the same. The text in place of `○` follows the file setting (the true text).
+- Table tags are read back from the header of the per-table sheet (not from the table list).
 - With `{{Log}}` in the template, no "Log" column is added right of the column table (the log block is still written).
-- Log-only columns (columns only the log table has, such as the time of the change) are listed after the table's own columns as ordinary rows of the column table, marked `○` in a "Log only" column. The column list sheet lists them the same way. With `{{LogOnly}}` in the template, the mark goes to that cell and no "Log only" column is added.
+- Log-only columns (columns only the log table has, such as a log ID or the time of the change) are listed before or after the table's own columns, as each column's "Position" says (Leading / Trailing, chosen in the log template or the log tab; the same order as the log table), as ordinary rows of the column table marked `○` in a "Log only" column. The column list sheet lists them the same way. With `{{LogOnly}}` in the template, the mark goes to that cell and no "Log only" column is added.
+  - On import, a table's own log-only column gets its position from where its row is (before or after the table's columns). Workbooks exported before 2.7.7 listed every log-only row after the table's columns, so there the row says nothing: those columns are read as leading. The "Log-only columns" tables of the "Settings" sheet and of the ■Log table block have a "Position" column (blank = leading).
+  - With "On Excel export, also list a column renamed for the log as a row of its own for the log side" on in the settings window, a column renamed on the log side (`→name` / `→:logical`) is followed by a row with its log-side names (a primary key column is preceded by it instead, next to the log's own leading key rows), marked `○` in the "Log only" column (saved in the .ermlx as `FilePolicies.IsExcelLogRenamedRows`). Off (the default) keeps the rename in the "Log" cell of the column's row only. Import reads the rename from that cell and skips the log-side row.
   - A table that uses the log template shows the template's log-only columns for reference (not while its log is off). On import the template (the "Settings" sheet) counts and these rows are not read.
   - A table's own log-only columns are written even while its log is off, and read back as that table's log-only columns.
   - With "On Excel export, put the log-only columns in the log table block below the column table instead of in it" on in the settings window, they are written in the earlier layout (a "Log-only columns" table in the ■Log table block; saved in the .ermlx as `FilePolicies.IsExcelLogColumnsInBlock`, so the CLI export follows it too). Import reads both layouts.
@@ -171,6 +181,12 @@ When no template is set, the Japanese or English default template is used to mat
 The export auto-fits the columns of the list sheets and widens columns holding long text. When a custom template sets its own
 column widths, turn on "Do not adjust column widths on Excel export (keep the template's widths)" in the settings window to keep them
 (saved in the .ermlx as `FilePolicies.IsExcelKeepColumnWidths`, so the CLI export follows it too).
+
+Formulas (the domain column lookups and the template's own formulas) are saved without values by default and computed when the
+workbook is opened in Excel. For tools and viewers other than Excel that read the values, turn on "On Excel export, compute the formulas
+before saving and store their values too" in the settings window (saved as `FilePolicies.IsExcelEvaluateFormulas`; slower on large models).
+
+A key with no value (no matching tag, not in a unique key ...) leaves the cell empty, not an empty string.
 
 ## Reading back
 
@@ -223,9 +239,61 @@ The chosen files are read together as one model.
   rebuilt from the type values written in the table files.
 - With `_common.xlsx` and only some tables, only the relationships between the chosen tables are read.
 
+## CRUD workbook
+
+The saved features ("Tools ▾ > CRUD matrix / ER by feature" on the canvas) are exported to a workbook of their own, apart from the definition workbook:
+"Export → CRUD matrix (Excel)" in the desktop app, "Export to Excel" in the CRUD matrix view, or `export --format crud --out crud.xlsx` in the CLI (`--lang en` for English).
+
+| Sheet | Content | Imported |
+|---|---|---|
+| By table | For each table, how many features do C/R/U/D, and what is missing (no create, no read, no update, no delete, unused) | no |
+| Detail (import) | One row per feature and table, one cell each for C, R, U and D. **The sheet to edit** (green tab) | **yes** |
+| CRUD matrix | All features by all tables; four columns (C, R, U, D) per item | no |
+| CRUD matrix_(category) | When features have a category: a matrix for each, with only the tables its features use | no |
+
+- All sheets but the detail are formulas and follow it. When rows added to the detail have a feature or table the matrices lack, a notice says so at the top (rows and columns are not added: import, then export again).
+- A very large matrix is written as values instead of formulas, which is noted at the top of the sheet.
+- The more numerous of features and tables go down. `FilePolicies.CrudExcelRows` ("Excel rows" on screen, `--rows` in the CLI) = `feature` / `table` fixes it.
+- A matrix of one category can seem to lack operations that a feature of another category does. Check for omissions on "By table".
+
+### Import
+
+Choose the workbook in "Import from Excel" (desktop), "Import from Excel" in the CRUD matrix view, or run `import-crud --in model.ermlx --from crud.xlsx`.
+
+- Only the detail is read. Features of the same name are replaced, those not in the workbook stay (delete features on screen).
+- In the C/R/U/D cells `○` `✓` `TRUE` `1` (any number but 0) `yes` `on` `ok` `はい` and the like, or the letter of the column (`C` in column C), mean yes; blank, `×` `x` `-` `0` `FALSE` `no` and the like mean no. Any other text counts as no, with a warning.
+- Tables are looked up by physical name, or by logical name when that cell is blank.
+- Cells typed over on the other sheets are not imported (a warning tells how many).
+- Renamed sheets and moved columns are fine: they are found by names given to the heading cells.
+
+### Template
+
+Save the built-in template with "Save default…" at "Excel template: CRUD matrix" in the settings, or `template --crud --lang en --out crud_template.xltx`.
+Change headings, colors, widths, conditional formats and sheet names, and set it as `FilePolicies.CrudExcelTemplatePath`. The ○ is the "text for true" (`ExcelTrueText`).
+
+A sheet is recognised by cells that hold just a tag. The detail is required; the summary and the matrix may be left out.
+
+| Sheet | Recognised by | Tags |
+|---|---|---|
+| Detail | `{{Feature}}` | `{{Category}}` `{{Feature}}`★ `{{Remarks}}` `{{Comment}}` `{{EntityName}}`★ `{{C}}`★ `{{R}}`★ `{{U}}`★ `{{D}}`★ (in one row, headings right above) |
+| Summary | `{{CountC}}` | `{{Comment}}` `{{EntityName}}`★ `{{CountC}}` `{{CountR}}` `{{CountU}}` `{{CountD}}` `{{Finding}}` |
+| Matrix | `{{RowName}}` | `{{RowName}}`★ `{{RowComment}}` `{{RowTitle}}` `{{RowCommentTitle}}` `{{ColumnName}}`★ `{{ColumnComment}}` `{{C}}`★ `{{R}}`★ `{{U}}`★ `{{D}}`★ |
+
+★ = required. The summary and the matrix also take `{{Title}}` and `{{Notice}}` (shown when rows are missing from the sheet) anywhere.
+The columns `{{C}}` to `{{D}}` of the matrix are repeated to the right as a group, so leave the space to their right empty.
+
 ## Language
 
 - Headings the exporter writes itself (the "Settings" sheet, ■Log table, the log column, common column templates and so on) follow the UI language.
   The CLI writes English with `--lang en` (the default is Japanese).
 - Reading back accepts headings in both Japanese and English, so a workbook exported with a Japanese UI reads back with an English UI, and the other way round.
 - Template warnings are currently in Japanese only.
+
+## Timing log of an export
+
+When an export is slow, a timing log shows where the time went. It holds only the time each step took and counts
+(tables, rows, the template's sheets, formulas and so on): no table, column, sheet or file name, no path and no cell text,
+so it can be sent as it is.
+
+- Desktop: every Excel export overwrites `%LOCALAPPDATA%\ErCreator\logs\excel-export-trace.txt` (the last export only).
+- CLI: `ercreator-cli export --in model.ermlx --format excel --out out.xlsx --trace trace.txt` (without a file name, to standard error).
